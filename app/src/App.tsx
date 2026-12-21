@@ -1,4 +1,11 @@
 import { useEffect, useState } from 'react'
+import {
+  roles,
+  createProfile,
+  loadWorkspace,
+  saveWorkspace,
+} from './profiles'
+import type { Profile, Role } from './profiles'
 import './App.css'
 
 const modules = [
@@ -16,41 +23,166 @@ const modules = [
   { id: 'extensions', icon: '🧩', name: 'Extensions', description: 'Modules communautaires' },
 ]
 
-type Task = {
-  id: string
-  title: string
-  done: boolean
-}
+const moduleIds = modules.map(module => module.id)
 
 function App() {
+  const [workspace, setWorkspace] = useState(
+    () => loadWorkspace(moduleIds)
+  )
+
   const [page, setPage] = useState('home')
   const [taskName, setTaskName] = useState('')
-  const [tasks, setTasks] = useState<Task[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('openlife-tasks') || '[]')
-    } catch {
-      return []
-    }
-  })
+  const [profileName, setProfileName] = useState('')
+  const [selectedRoles, setSelectedRoles] = useState<Role[]>([])
+  const [selectedModules, setSelectedModules] = useState<string[]>(moduleIds)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [storageError, setStorageError] = useState(false)
+
+  const profile = workspace.profiles.find(
+    item => item.id === workspace.activeProfileId
+  ) || workspace.profiles[0]
+
+  const activeModules = modules.filter(
+    module => profile.modules.includes(module.id)
+  )
+
+  const selected = activeModules.find(module => module.id === page)
+  const tasks = profile.tasks
+  const completed = tasks.filter(task => task.done).length
 
   useEffect(() => {
-    localStorage.setItem('openlife-tasks', JSON.stringify(tasks))
-  }, [tasks])
+    try {
+      saveWorkspace(workspace)
+      setStorageError(false)
+    } catch {
+      setStorageError(true)
+    }
+  }, [workspace])
 
-  const selected = modules.find(module => module.id === page)
-  const completed = tasks.filter(task => task.done).length
+  function updateProfile(
+    update: (current: Profile) => Profile
+  ) {
+    setWorkspace(previous => ({
+      ...previous,
+      profiles: previous.profiles.map(item =>
+        item.id === profile.id ? update(item) : item
+      ),
+    }))
+  }
+
+  function switchProfile(id: string) {
+    setWorkspace(previous => ({
+      ...previous,
+      activeProfileId: id,
+    }))
+    setTaskName('')
+    setPage('home')
+  }
+
+  function resetForm() {
+    setEditingId(null)
+    setProfileName('')
+    setSelectedRoles([])
+    setSelectedModules(moduleIds)
+  }
+
+  function editProfile(item: Profile) {
+    setEditingId(item.id)
+    setProfileName(item.name)
+    setSelectedRoles([...item.roles])
+    setSelectedModules([...item.modules])
+    setPage('profiles')
+  }
+
+  function toggleRole(role: Role) {
+    setSelectedRoles(previous =>
+      previous.includes(role)
+        ? previous.filter(item => item !== role)
+        : [...previous, role]
+    )
+  }
+
+  function toggleModule(id: string) {
+    setSelectedModules(previous =>
+      previous.includes(id)
+        ? previous.filter(item => item !== id)
+        : [...previous, id]
+    )
+  }
+
+  function registerProfile() {
+    if (!profileName.trim()) return
+
+    if (editingId) {
+      setWorkspace(previous => ({
+        ...previous,
+        profiles: previous.profiles.map(item =>
+          item.id === editingId
+            ? {
+                ...item,
+                name: profileName.trim(),
+                roles: selectedRoles,
+                modules: selectedModules,
+              }
+            : item
+        ),
+      }))
+    } else {
+      const newProfile = createProfile(
+        profileName,
+        selectedRoles,
+        selectedModules
+      )
+
+      setWorkspace(previous => ({
+        activeProfileId: newProfile.id,
+        profiles: [...previous.profiles, newProfile],
+      }))
+    }
+
+    resetForm()
+  }
+
+  function deleteProfile(id: string) {
+    if (workspace.profiles.length <= 1) return
+
+    if (!window.confirm(
+      'Supprimer définitivement ce profil et ses tâches ?'
+    )) return
+
+    setWorkspace(previous => {
+      const remaining = previous.profiles.filter(
+        item => item.id !== id
+      )
+
+      return {
+        profiles: remaining,
+        activeProfileId:
+          previous.activeProfileId === id
+            ? remaining[0].id
+            : previous.activeProfileId,
+      }
+    })
+
+    if (editingId === id) resetForm()
+  }
 
   function addTask() {
     if (!taskName.trim()) return
 
-    setTasks(previous => [
-      ...previous,
-      {
-        id: crypto.randomUUID(),
-        title: taskName.trim(),
-        done: false,
-      },
-    ])
+    const title = taskName.trim()
+
+    updateProfile(current => ({
+      ...current,
+      tasks: [
+        ...current.tasks,
+        {
+          id: crypto.randomUUID(),
+          title,
+          done: false,
+        },
+      ],
+    }))
 
     setTaskName('')
   }
@@ -66,6 +198,22 @@ function App() {
           </div>
         </div>
 
+        <div className="profile-switch">
+          <label htmlFor="active-profile">Profil actif</label>
+
+          <select
+            id="active-profile"
+            value={profile.id}
+            onChange={event => switchProfile(event.target.value)}
+          >
+            {workspace.profiles.map(item => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <nav className="navigation">
           <button
             className={page === 'home' ? 'active' : ''}
@@ -74,7 +222,7 @@ function App() {
             🏠 Tableau de bord
           </button>
 
-          {modules.map(module => (
+          {activeModules.map(module => (
             <button
               key={module.id}
               className={page === module.id ? 'active' : ''}
@@ -83,38 +231,59 @@ function App() {
               {module.icon} {module.name}
             </button>
           ))}
+
+          <button
+            className={page === 'profiles' ? 'active' : ''}
+            onClick={() => setPage('profiles')}
+          >
+            ⚙️ Gestion des profils
+          </button>
         </nav>
 
         <div className="sidebar-footer">
-          OpenLife v0.1.0
+          OpenLife v0.2.0
           <small>Libre et open source</small>
         </div>
       </aside>
 
       <main className="workspace">
         <header className="topbar">
-          <span>Espace personnel</span>
+          <span>{profile.name}</span>
           <span>
             {new Date().toLocaleDateString('fr-FR')}
           </span>
         </header>
 
+        {storageError && (
+          <p role="alert">
+            Attention : les données ne peuvent pas être sauvegardées.
+          </p>
+        )}
+
         {page === 'home' ? (
           <>
             <section className="welcome">
-              <h1>Bienvenue dans OpenLife</h1>
-              <p>Organisez votre quotidien, à votre rythme.</p>
+              <h1>Bienvenue, {profile.name}</h1>
+              <p>Votre espace personnel OpenLife.</p>
+
+              <div className="role-badges">
+                {profile.roles.map(role => (
+                  <span key={role}>{role}</span>
+                ))}
+              </div>
             </section>
 
             <section className="statistics">
               <article>
-                <span>Modules disponibles dans le menu</span>
-                <strong>{modules.length}</strong>
+                <span>Modules activés</span>
+                <strong>{activeModules.length}</strong>
               </article>
+
               <article>
                 <span>Tâches à réaliser</span>
                 <strong>{tasks.length - completed}</strong>
               </article>
+
               <article>
                 <span>Tâches terminées</span>
                 <strong>{completed}</strong>
@@ -124,7 +293,7 @@ function App() {
             <h2>Mes espaces</h2>
 
             <section className="module-grid">
-              {modules.map(module => (
+              {activeModules.map(module => (
                 <button
                   className="module-card"
                   key={module.id}
@@ -136,7 +305,120 @@ function App() {
                 </button>
               ))}
             </section>
+
+            {activeModules.length === 0 && (
+              <p>
+                Activez vos modules dans la gestion des profils.
+              </p>
+            )}
           </>
+        ) : page === 'profiles' ? (
+          <section className="module-page profiles-page">
+            <h1>Gestion des profils</h1>
+            <p>Personnalisez les espaces de chaque utilisateur.</p>
+
+            <h2>Mes profils</h2>
+
+            <div className="profiles-grid">
+              {workspace.profiles.map(item => (
+                <article className="profile-card" key={item.id}>
+                  <div className="avatar">
+                    {item.name.charAt(0).toUpperCase()}
+                  </div>
+
+                  <h3>{item.name}</h3>
+
+                  <p>
+                    {item.roles.join(' · ') || 'Profil général'}
+                  </p>
+
+                  <p>{item.modules.length} modules activés</p>
+
+                  <div className="profile-actions">
+                    <button onClick={() => switchProfile(item.id)}>
+                      Utiliser
+                    </button>
+
+                    <button onClick={() => editProfile(item)}>
+                      Modifier
+                    </button>
+
+                    <button
+                      disabled={workspace.profiles.length <= 1}
+                      onClick={() => deleteProfile(item.id)}
+                    >
+                      Supprimer
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <h2>
+              {editingId ? 'Modifier le profil' : 'Créer un profil'}
+            </h2>
+
+            <form
+              className="profile-form"
+              onSubmit={event => {
+                event.preventDefault()
+                registerProfile()
+              }}
+            >
+              <label htmlFor="profile-name">Nom du profil</label>
+
+              <input
+                id="profile-name"
+                value={profileName}
+                onChange={event => setProfileName(event.target.value)}
+                placeholder="Exemple : Pierre"
+                required
+                maxLength={60}
+              />
+
+              <h3>Choisir les rôles</h3>
+
+              <div className="choice-grid">
+                {roles.map(role => (
+                  <label className="choice-card" key={role}>
+                    <input
+                      type="checkbox"
+                      checked={selectedRoles.includes(role)}
+                      onChange={() => toggleRole(role)}
+                    />
+                    {role}
+                  </label>
+                ))}
+              </div>
+
+              <h3>Modules à activer</h3>
+
+              <div className="choice-grid">
+                {modules.map(module => (
+                  <label className="choice-card" key={module.id}>
+                    <input
+                      type="checkbox"
+                      checked={selectedModules.includes(module.id)}
+                      onChange={() => toggleModule(module.id)}
+                    />
+                    {module.icon} {module.name}
+                  </label>
+                ))}
+              </div>
+
+              <div className="profile-actions">
+                <button type="submit">
+                  {editingId ? 'Enregistrer' : 'Créer le profil'}
+                </button>
+
+                {editingId && (
+                  <button type="button" onClick={resetForm}>
+                    Annuler
+                  </button>
+                )}
+              </div>
+            </form>
+          </section>
         ) : (
           <section className="module-page">
             <h1>{selected?.icon} {selected?.name}</h1>
@@ -157,6 +439,7 @@ function App() {
                     aria-label="Nouvelle tâche"
                     required
                   />
+
                   <button type="submit">Ajouter</button>
                 </form>
 
@@ -170,24 +453,31 @@ function App() {
                       <input
                         type="checkbox"
                         checked={task.done}
-                        onChange={() => setTasks(previous =>
-                          previous.map(item =>
+                        onChange={() => updateProfile(current => ({
+                          ...current,
+                          tasks: current.tasks.map(item =>
                             item.id === task.id
                               ? { ...item, done: !item.done }
                               : item
-                          )
-                        )}
+                          ),
+                        }))}
                       />
+
                       <span style={{
-                        textDecoration: task.done ? 'line-through' : 'none'
+                        textDecoration: task.done
+                          ? 'line-through'
+                          : 'none'
                       }}>
                         {task.title}
                       </span>
                     </label>
 
-                    <button onClick={() => setTasks(previous =>
-                      previous.filter(item => item.id !== task.id)
-                    )}>
+                    <button onClick={() => updateProfile(current => ({
+                      ...current,
+                      tasks: current.tasks.filter(
+                        item => item.id !== task.id
+                      ),
+                    }))}>
                       Supprimer
                     </button>
                   </div>
@@ -196,7 +486,7 @@ function App() {
             ) : (
               <div className="development">
                 <h2>Module en développement</h2>
-                <p>Les fonctionnalités de cet espace seront intégrées progressivement.</p>
+                <p>Les fonctionnalités seront intégrées progressivement.</p>
               </div>
             )}
           </section>
