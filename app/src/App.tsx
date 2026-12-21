@@ -1,3 +1,4 @@
+import Organisation from "./Organisation"
 import { useEffect, useState } from 'react'
 import {
   roles,
@@ -31,7 +32,7 @@ function App() {
   )
 
   const [page, setPage] = useState('home')
-  const [taskName, setTaskName] = useState('')
+
   const [profileName, setProfileName] = useState('')
   const [selectedRoles, setSelectedRoles] = useState<Role[]>([])
   const [selectedModules, setSelectedModules] = useState<string[]>(moduleIds)
@@ -75,7 +76,6 @@ function App() {
       ...previous,
       activeProfileId: id,
     }))
-    setTaskName('')
     setPage('home')
   }
 
@@ -167,26 +167,6 @@ function App() {
     if (editingId === id) resetForm()
   }
 
-  function addTask() {
-    if (!taskName.trim()) return
-
-    const title = taskName.trim()
-
-    updateProfile(current => ({
-      ...current,
-      tasks: [
-        ...current.tasks,
-        {
-          id: crypto.randomUUID(),
-          title,
-          done: false,
-        },
-      ],
-    }))
-
-    setTaskName('')
-  }
-
   return (
     <div className="openlife">
       <aside className="sidebar">
@@ -241,7 +221,7 @@ function App() {
         </nav>
 
         <div className="sidebar-footer">
-          OpenLife v0.2.0
+          OpenLife v0.3.0
           <small>Libre et open source</small>
         </div>
       </aside>
@@ -425,64 +405,14 @@ function App() {
             <p>{selected?.description}</p>
 
             {page === 'organisation' ? (
-              <>
-                <h2>Mes tâches</h2>
-
-                <form onSubmit={event => {
-                  event.preventDefault()
-                  addTask()
-                }}>
-                  <input
-                    value={taskName}
-                    onChange={event => setTaskName(event.target.value)}
-                    placeholder="Nouvelle tâche"
-                    aria-label="Nouvelle tâche"
-                    required
-                  />
-
-                  <button type="submit">Ajouter</button>
-                </form>
-
-                {tasks.length === 0 && (
-                  <p>Aucune tâche pour le moment.</p>
-                )}
-
-                {tasks.map(task => (
-                  <div className="task" key={task.id}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={task.done}
-                        onChange={() => updateProfile(current => ({
-                          ...current,
-                          tasks: current.tasks.map(item =>
-                            item.id === task.id
-                              ? { ...item, done: !item.done }
-                              : item
-                          ),
-                        }))}
-                      />
-
-                      <span style={{
-                        textDecoration: task.done
-                          ? 'line-through'
-                          : 'none'
-                      }}>
-                        {task.title}
-                      </span>
-                    </label>
-
-                    <button onClick={() => updateProfile(current => ({
-                      ...current,
-                      tasks: current.tasks.filter(
-                        item => item.id !== task.id
-                      ),
-                    }))}>
-                      Supprimer
-                    </button>
-                  </div>
-                ))}
-              </>
+              <Organisation
+                key={profile.id}
+                tasks={tasks}
+                onChange={newTasks => updateProfile(current => ({
+                  ...current,
+                  tasks: newTasks,
+                }))}
+              />
             ) : (
               <div className="development">
                 <h2>Module en développement</h2>

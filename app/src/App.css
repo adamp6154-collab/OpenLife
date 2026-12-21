@@ -629,3 +629,332 @@ input:focus-visible {
     padding: 16px;
   }
 }
+/* ======================================
+   OpenLife v0.3.0 - Organisation avancee
+   ====================================== */
+
+.organisation {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.organisation .statistics {
+  margin-bottom: 0;
+}
+
+.statistics .overdue-number {
+  color: #b42318;
+}
+
+/* Calendrier */
+
+.calendar-panel {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.calendar-header h2 {
+  margin: 0;
+  text-transform: capitalize;
+  font-size: 19px;
+}
+
+.calendar-header button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  background: #f3f6f5;
+  color: #176b58;
+  border-radius: 8px;
+  font-size: 22px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 10px 0;
+}
+
+.calendar-day {
+  position: relative;
+  min-height: 65px;
+  background: #f8faf9;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: #172b3a;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px;
+  font-size: 13px;
+}
+
+.calendar-day:hover {
+  border-color: #176b58;
+  background: #e4f2ec;
+}
+
+.calendar-day.today {
+  background: #e4f2ec;
+  color: #176b58;
+  border: 2px solid #176b58;
+  font-weight: 700;
+}
+
+.calendar-day.selected {
+  background: #176b58;
+  color: white;
+  border-color: #176b58;
+}
+
+.calendar-count {
+  background: #176b58;
+  color: white;
+  border-radius: 20px;
+  padding: 2px 7px;
+  font-size: 10px;
+}
+
+.calendar-day.selected .calendar-count {
+  background: white;
+  color: #176b58;
+}
+
+.today-button {
+  margin-top: 16px;
+  padding: 9px 16px;
+  background: #e4f2ec;
+  color: #176b58;
+  border: none;
+  border-radius: 8px;
+}
+
+/* Formulaire des taches */
+
+.task-editor,
+.task-list-panel {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.task-editor h2,
+.task-list-panel h2 {
+  margin: 0 0 20px;
+}
+
+.module-page form.advanced-task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+}
+
+.advanced-task-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.advanced-task-form input,
+.advanced-task-form select,
+.advanced-task-form textarea,
+.task-filters input,
+.task-filters select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  background: #f9fbfa;
+  color: #172b3a;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.advanced-task-form textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Recherche et filtres */
+
+.task-filters {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.task-filters input {
+  flex: 2;
+}
+
+.task-filters select {
+  flex: 1;
+}
+
+/* Liste des taches */
+
+.advanced-task {
+  background: #f8faf9;
+  border: 1px solid var(--border);
+  border-left: 4px solid #176b58;
+  border-radius: 10px;
+  margin-top: 12px;
+  padding: 16px;
+}
+
+.advanced-task.late {
+  border-left-color: #b42318;
+  background: #fff7f7;
+}
+
+.advanced-task label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.advanced-task label input {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  accent-color: #176b58;
+}
+
+.advanced-task p {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.task-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.task-metadata span {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  background: #e8edeb;
+  color: #475569;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Couleurs des priorites */
+
+.task-metadata .priority.low {
+  background: #e4f2ec;
+  color: #176b58;
+}
+
+.task-metadata .priority.normal {
+  background: #e3eefc;
+  color: #24599a;
+}
+
+.task-metadata .priority.high {
+  background: #fff0d6;
+  color: #925b0b;
+}
+
+.task-metadata .priority.urgent {
+  background: #fce4e4;
+  color: #a52b2b;
+}
+
+.task-metadata .late-badge {
+  background: #b42318;
+  color: white;
+}
+
+/* Actions */
+
+.task-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.task-actions button,
+.task-list-panel > button {
+  background: white;
+  color: #176b58;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 13px;
+  font-size: 12px;
+}
+
+.task-actions button:last-child {
+  color: #a52b2b;
+  border-color: #f1d0d0;
+}
+
+/* Adaptation aux petits ecrans */
+
+@media (max-width: 640px) {
+
+  .calendar-panel,
+  .task-editor,
+  .task-list-panel {
+    padding: 14px;
+  }
+
+  .calendar-grid {
+    gap: 3px;
+  }
+
+  .calendar-weekday {
+    font-size: 10px;
+  }
+
+  .calendar-day {
+    min-height: 46px;
+    padding: 5px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .task-filters {
+    flex-direction: column;
+  }
+}

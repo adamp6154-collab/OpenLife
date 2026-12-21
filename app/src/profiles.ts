@@ -18,7 +18,16 @@ export type Task = {
   id: string
   title: string
   done: boolean
+  description?: string
+  date?: string
+  time?: string
+  priority?: 'low' | 'normal' | 'high' | 'urgent'
+  category?: string
+  createdAt?: string
+  completedAt?: string
 }
+
+
 
 export type Profile = {
   id: string
