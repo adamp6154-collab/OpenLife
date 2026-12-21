@@ -29,7 +29,57 @@ export type Task = {
 
 
 
+export type Transaction = {
+  recurringId?: string
+  recurringMonth?: string
+  id: string
+  title: string
+  type: 'income' | 'expense'
+  amountCents: number
+  category: string
+  date: string
+  description?: string
+}
+
+export type SavingsGoal = {
+  id: string
+  title: string
+  targetCents: number
+  savedCents: number
+}
+
+export type RecurringOperation = {
+  id: string
+  title: string
+  type: 'income' | 'expense'
+  amountCents: number
+  category: string
+  description?: string
+  day: number
+  startMonth: string
+}
+
+export type FinanceData = {
+  recurring?: RecurringOperation[]
+  transactions: Transaction[]
+  budgets: Record<string, number>
+  goals: SavingsGoal[]
+}
+
+export type ModuleRecord = {
+  id: string
+  title: string
+  type: string
+  status: string
+  values: Record<string, string>
+  steps: { title: string; done: boolean }[]
+  createdAt: string
+}
+
 export type Profile = {
+  moduleData?: Record<string, ModuleRecord[]>
+
+  finance?: FinanceData
   id: string
   name: string
   roles: Role[]

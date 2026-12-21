@@ -1,3 +1,5 @@
+import ModuleHub from "./ModuleHub"
+import Finances from "./Finances"
 import Organisation from "./Organisation"
 import { useEffect, useState } from 'react'
 import {
@@ -221,7 +223,7 @@ function App() {
         </nav>
 
         <div className="sidebar-footer">
-          OpenLife v0.3.0
+          OpenLife v0.5.0
           <small>Libre et open source</small>
         </div>
       </aside>
@@ -413,11 +415,25 @@ function App() {
                   tasks: newTasks,
                 }))}
               />
+            ) : page === 'finances' ? (
+              <Finances
+                key={profile.id}
+                data={profile.finance}
+                onChange={finance => updateProfile(current => ({
+                  ...current,
+                  finance,
+                }))}
+              />
             ) : (
-              <div className="development">
-                <h2>Module en développement</h2>
-                <p>Les fonctionnalités seront intégrées progressivement.</p>
-              </div>
+              <ModuleHub
+                key={`${profile.id}-${page}`}
+                moduleId={page}
+                records={profile.moduleData?.[page] || []}
+                onChange={records => updateProfile(current => ({
+                  ...current,
+                  moduleData: { ...current.moduleData, [page]: records },
+                }))}
+              />
             )}
           </section>
         )}
