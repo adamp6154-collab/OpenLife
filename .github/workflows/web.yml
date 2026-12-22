@@ -1,0 +1,52 @@
+name: OpenLife - Publication Web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v7
+
+      - name: Configurer Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Installer les dependances
+        run: npm --prefix app ci
+
+      - name: Compiler OpenLife
+        run: npm --prefix app run build -- --base=/OpenLife/
+
+      - name: Configurer GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Preparer la publication
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: app/dist
+
+      - name: Publier OpenLife
+        id: deployment
+        uses: actions/deploy-pages@v5
