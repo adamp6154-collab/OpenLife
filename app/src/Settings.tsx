@@ -1,0 +1,32 @@
+import { useState } from 'react'
+import { roles } from './profiles'
+import type { Workspace } from './profiles'
+import './Professional.css'
+export type Theme = 'light'|'dark'|'system'
+type Obj = Record<string,unknown>
+const object=(v:unknown):v is Obj=>typeof v==='object'&&v!==null&&!Array.isArray(v)
+const string=(v:unknown):v is string=>typeof v==='string'
+const nonempty=(v:unknown):v is string=>string(v)&&v.trim().length>0
+const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0
+const array=(v:unknown,p:(item:unknown)=>boolean)=>Array.isArray(v)&&v.every(p)
+const optionalString=(v:unknown)=>v===undefined||string(v)
+const roleNames:readonly string[]=roles
+const validIds=(items:unknown[])=>{const ids=items.map(x=>object(x)?x.id:undefined);return ids.every(nonempty)&&new Set(ids).size===ids.length}
+function validTask(v:unknown){return object(v)&&nonempty(v.id)&&nonempty(v.title)&&typeof v.done==='boolean'&&['date','time','description','category','createdAt','completedAt'].every(k=>optionalString(v[k]))&&(v.priority===undefined||['low','normal','high','urgent'].includes(String(v.priority)))}
+function validTransaction(v:unknown){return object(v)&&nonempty(v.id)&&nonempty(v.title)&&['income','expense'].includes(String(v.type))&&count(v.amountCents)&&v.amountCents>0&&nonempty(v.date)&&string(v.category)&&['description','recurringId','recurringMonth'].every(k=>optionalString(v[k]))}
+function validRecurring(v:unknown){return object(v)&&nonempty(v.id)&&nonempty(v.title)&&['income','expense'].includes(String(v.type))&&count(v.amountCents)&&v.amountCents>0&&string(v.category)&&count(v.day)&&v.day>=1&&v.day<=31&&nonempty(v.startMonth)&&optionalString(v.description)}
+function validGoal(v:unknown){return object(v)&&nonempty(v.id)&&nonempty(v.title)&&count(v.targetCents)&&v.targetCents>0&&count(v.savedCents)}
+function validFinance(v:unknown){return object(v)&&array(v.transactions,validTransaction)&&validIds(v.transactions as unknown[])&&object(v.budgets)&&Object.values(v.budgets).every(count)&&array(v.goals,validGoal)&&validIds(v.goals as unknown[])&&(v.recurring===undefined||(array(v.recurring,validRecurring)&&validIds(v.recurring as unknown[])))}
+function validRecord(v:unknown){return object(v)&&nonempty(v.id)&&nonempty(v.title)&&string(v.type)&&string(v.status)&&string(v.createdAt)&&object(v.values)&&Object.values(v.values).every(string)&&array(v.steps,s=>object(s)&&string(s.title)&&typeof s.done==='boolean')}
+function validateWorkspace(v:unknown,moduleIds:string[]):v is Workspace {
+  if(!object(v)||!Array.isArray(v.profiles)||!v.profiles.length||!validIds(v.profiles)||!nonempty(v.activeProfileId))return false
+  return v.profiles.some((p:unknown)=>object(p)&&p.id===v.activeProfileId)&&v.profiles.every((p:unknown)=>object(p)&&nonempty(p.id)&&nonempty(p.name)&&string(p.createdAt)&&array(p.roles,r=>string(r)&&roleNames.includes(r))&&array(p.modules,m=>string(m)&&moduleIds.includes(m))&&array(p.tasks,validTask)&&validIds(p.tasks as unknown[])&&(p.finance===undefined||validFinance(p.finance))&&(p.moduleData===undefined||(object(p.moduleData)&&Object.entries(p.moduleData).every(([k,r])=>moduleIds.includes(k)&&array(r,validRecord)&&validIds(r as unknown[])))))
+}
+export function readTheme():Theme{try{const t=localStorage.getItem('openlife-theme');return t==='dark'||t==='light'?t:'system'}catch{return 'system'}}
+export default function Settings({workspace,theme,onTheme,onRestore,moduleIds}:{workspace:Workspace;theme:Theme;onTheme:(theme:Theme)=>void;onRestore:(workspace:Workspace)=>void;moduleIds:string[]}){
+  const [message,setMessage]=useState(''),[error,setError]=useState(false)
+  function feedback(msg:string,failed=false){setMessage(msg);setError(failed)}
+  function backup(){const payload={format:'OpenLife-backup',version:1,exportedAt:new Date().toISOString(),workspace,theme};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`OpenLife-sauvegarde-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);feedback('Sauvegarde préparée. Vérifiez le fichier téléchargé.')}
+  async function restore(file:File){try{if(file.size>5_000_000)throw new Error('Fichier trop volumineux (maximum 5 Mo).');const parsed:unknown=JSON.parse(await file.text());if(!object(parsed)||parsed.format!=='OpenLife-backup'||parsed.version!==1||!validateWorkspace(parsed.workspace,moduleIds))throw new Error('Ce fichier ne correspond pas à une sauvegarde OpenLife valide.');if(!window.confirm('Restaurer cette sauvegarde remplacera tous les profils et leurs données actuelles. Continuez uniquement si vous avez conservé une sauvegarde.'))return;onRestore(parsed.workspace);if(parsed.theme==='dark'||parsed.theme==='light'||parsed.theme==='system')onTheme(parsed.theme);feedback('Sauvegarde restaurée.')}catch(e){feedback(e instanceof Error?e.message:'Restauration impossible.',true)}}
+  return <section className="module-page pro-settings"><h1>Paramètres</h1><p>Personnalisez votre environnement et protégez vos données par des sauvegardes.</p><div className="pro-panel"><h2>Apparence</h2><label>Thème<select className="pro-input" value={theme} onChange={e=>onTheme(e.target.value as Theme)}><option value="system">Système</option><option value="light">Clair</option><option value="dark">Sombre</option></select></label></div><div className="pro-panel"><h2>Sauvegarde et restauration</h2><p>{workspace.profiles.length} profil(s) dans cet espace.</p><p>La sauvegarde contient toutes les données personnelles et financières de tous les profils. Le fichier JSON n’est pas chiffré : conservez-le dans un endroit privé et sécurisé.</p><button className="pro-button" onClick={backup}>Télécharger une sauvegarde</button><hr/><p>Restaurer une sauvegarde remplace les données actuelles. Effectuez une sauvegarde avant de continuer.</p><label>Choisir une sauvegarde JSON<input className="pro-input" type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void restore(file)}}/></label>{message&&<p role={error?'alert':'status'}>{message}</p>}</div><div className="pro-panel"><h2>À propos d’OpenLife</h2><p>Version 0.6.0 · Logiciel libre · GPL-3.0</p><p>Prototype web local. Les profils ne sont pas protégés par authentification et les données ne sont pas chiffrées.</p></div></section>
+}

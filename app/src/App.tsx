@@ -1,3 +1,5 @@
+import Overview from "./Overview"
+import Settings, { readTheme, type Theme } from "./Settings"
 import ModuleHub from "./ModuleHub"
 import Finances from "./Finances"
 import Organisation from "./Organisation"
@@ -34,6 +36,19 @@ function App() {
   )
 
   const [page, setPage] = useState('home')
+  const [theme, setTheme] = useState<Theme>(readTheme)
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const change = () => setSystemDark(media.matches)
+    media.addEventListener('change', change)
+    return () => media.removeEventListener('change', change)
+  }, [])
+  const resolvedTheme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme
+  function changeTheme(value: Theme) {
+    setTheme(value)
+    try { localStorage.setItem('openlife-theme', value) } catch { setStorageError(true) }
+  }
 
   const [profileName, setProfileName] = useState('')
   const [selectedRoles, setSelectedRoles] = useState<Role[]>([])
@@ -170,7 +185,7 @@ function App() {
   }
 
   return (
-    <div className="openlife">
+    <div className="openlife" data-theme={resolvedTheme}>
       <aside className="sidebar">
         <div className="brand">
           <span className="logo">◈</span>
@@ -220,10 +235,16 @@ function App() {
           >
             ⚙️ Gestion des profils
           </button>
+        <button
+            className={page === 'settings' ? 'active' : ''}
+            onClick={() => setPage('settings')}
+          >
+            ⚙️ Paramètres
+          </button>
         </nav>
 
         <div className="sidebar-footer">
-          OpenLife v0.5.0
+          OpenLife v0.6.0
           <small>Libre et open source</small>
         </div>
       </aside>
@@ -272,6 +293,8 @@ function App() {
               </article>
             </section>
 
+            <Overview key={profile.id} profile={profile} onNavigate={setPage} />
+
             <h2>Mes espaces</h2>
 
             <section className="module-grid">
@@ -294,6 +317,18 @@ function App() {
               </p>
             )}
           </>
+        ) : page === 'settings' ? (
+          <Settings
+            workspace={workspace}
+            theme={theme}
+            onTheme={changeTheme}
+            moduleIds={moduleIds}
+            onRestore={restored => {
+              saveWorkspace(restored)
+              setWorkspace(restored)
+              resetForm()
+            }}
+          />
         ) : page === 'profiles' ? (
           <section className="module-page profiles-page">
             <h1>Gestion des profils</h1>
