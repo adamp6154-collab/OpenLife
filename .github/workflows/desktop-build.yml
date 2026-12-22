@@ -1,0 +1,77 @@
+name: OpenLife - Installateurs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis,msi
+            label: Windows-x64
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bundles: dmg
+            label: macOS-ARM
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            bundles: dmg
+            label: macOS-Intel
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,appimage
+            label: Linux-x64
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            bundles: deb
+            label: Linux-ARM
+
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Dependances Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
+
+      - name: Installation npm
+        working-directory: app
+        run: npm ci
+
+      - name: Compilation OpenLife
+        working-directory: app
+        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      - name: Recuperation des installateurs
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenLife-${{ matrix.label }}
+          path: |
+            app/src-tauri/target/**/bundle/**/*.exe
+            app/src-tauri/target/**/bundle/**/*.msi
+            app/src-tauri/target/**/bundle/**/*.dmg
+            app/src-tauri/target/**/bundle/**/*.deb
+            app/src-tauri/target/**/bundle/**/*.AppImage
+          if-no-files-found: error
+          retention-days: 7

@@ -244,7 +244,7 @@ function App() {
         </nav>
 
         <div className="sidebar-footer">
-          OpenLife v0.6.0
+          OpenLife v0.7.0
           <small>Libre et open source</small>
         </div>
       </aside>
